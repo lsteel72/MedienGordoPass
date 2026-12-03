@@ -1,0 +1,31 @@
+node_modules/
+.env
+*.log
+*.tmp
+*.broken
+logs/
+.vscode/
+
+# Datos personales y estado de ejecución: nunca al repositorio
+# (correos y nombres de docentes, roles, respuestas, PDFs subidos).
+# Solo se versiona la configuración que no identifica a nadie.
+data/*
+!data/challenge_tools_config.json
+!data/school_years.json
+
+# Pruebas de depuración sueltas (contienen volcados con nombres)
+scratch/
+
+# Artefactos de despliegue (se regeneran con crear-tar.ps1)
+despliegue/app/
+despliegue/*.tar
+
+# Respaldos locales: pueden traer .env y data/ (datos personales)
+*.tgz
+*.zip
+despliegue/respaldo*
+
+# Scripts sueltos con correos reales de docentes o personales (el repositorio es público)
+update_teachers_db.js
+import_docs.js
+scratch_test_teacher_flow.js
