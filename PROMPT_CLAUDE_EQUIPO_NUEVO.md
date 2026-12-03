@@ -455,6 +455,16 @@ El docente ve «Mis indicadores» en *Consulta los avances*: su capacitación, c
 - **Cambio de regla:** empezar la evaluación ya no da por hechos los profesores ni la misión; solo el Reto 0 ganado los cuenta.
 - Prueba: `testReto0Progress` y la prueba HTTP en `test/sso_phidias_assignments.test.js`.
 
+**33. Pasarela de actualización en GitHub** (3-dic-2026): https://github.com/lsteel72/MedienGordoPass (rama `main`, público). Es la fuente del código para siempre.
+- **En un equipo nuevo:**
+  1. `git clone https://github.com/lsteel72/MedienGordoPass.git`.
+  2. `npm install`.
+  3. Copia aparte el `.env` y `data/`: no están en el repositorio.
+- **Para subir cambios:** `powershell -ExecutionPolicy Bypass -File despliegue\actualizar_github.ps1 "mensaje"`.
+  - Trae lo último, revisa que no vayan datos ni claves, guarda y sube.
+  - Con `-Probar` corre las pruebas; con `-SoloBajar` solo trae.
+- **Nunca subir** `.env`, `data/` (salvo `challenge_tools_config.json` y `school_years.json`), respaldos `.tgz` ni scripts con correos reales: el repositorio es público.
+
 ## Pendientes
 
 - **Publicar**, cuando el usuario lo indique: la copia unificada (repositorio + solicitudes 18, 19, 21, 22, 23, 24 y 25). Sigue `DESPLIEGUE.md`: respaldar antes el estado de producción y arma el paquete con el `data/` de producción.
