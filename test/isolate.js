@@ -11,3 +11,7 @@ if (!process.env.SUBJECTS_CONFIG_FILE) {
 if (!process.env.ACTION_PLAN_FILE) {
     process.env.ACTION_PLAN_FILE = path.join(os.tmpdir(), `medienpass-test-action-plan-${process.pid}.json`);
 }
+// Banco de retos: lo editado por los docentes en la app real no cambia lo que esperan las pruebas
+if (!process.env.CHALLENGE_BANK_FILE) {
+    process.env.CHALLENGE_BANK_FILE = path.join(os.tmpdir(), `medienpass-test-bank-${process.pid}.json`);
+}

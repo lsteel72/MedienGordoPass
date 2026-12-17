@@ -56,6 +56,7 @@
         }
     </script>
 
+    <%- include('partials/tech-decor') %>
     <!-- ═══ Bienvenida: saludo con el nombre, clase y año escolar en curso ═══ -->
     <%# El año lo fija el desarrollador en Administración › Año escolar; el estudiante no lo elige. %>
     <% const heroNames = studentNames(student); %>
@@ -82,32 +83,7 @@
     </section>
 
     <!-- ═══ Actividades asignadas por los docentes (GET /api/student/assignments) ═══ -->
-    <% const myAssignments = typeof assignedActivities !== 'undefined' ? assignedActivities : []; %>
-    <% if (myAssignments.length) { %>
-    <section class="assigned-box" aria-labelledby="assignedTitle">
-        <h2 id="assignedTitle"><i class="fas fa-list-check" aria-hidden="true"></i> <span data-i18n="est_asig_titulo"><%= locals.t('est_asig_titulo') %></span></h2>
-        <div class="assigned-list">
-            <% myAssignments.forEach(a => { const done = a.retos.every(r => r.status === 'won'); %>
-            <article class="assigned-card <%= done ? 'is-done' : '' %>">
-                <header>
-                    <strong><%= a.title %></strong>
-                    <% if (a.due_date) { %><span class="assigned-due"><i class="fas fa-calendar" aria-hidden="true"></i> <span data-i18n="est_asig_hasta"><%= locals.t('est_asig_hasta') %></span> <%= a.due_date %></span><% } %>
-                </header>
-                <% if (a.note) { %><p class="assigned-note"><%= a.note %></p><% } %>
-                <div class="assigned-retos">
-                    <% a.retos.forEach(r => { %>
-                    <a class="assigned-reto st-<%= r.status %>" href="<%= r.href %>" data-assign-subject="<%= a.subject %>">
-                        <span><%= r.status === 'won' ? '✅' : r.status === 'started' ? '🟡' : '⏳' %></span>
-                        <span><%= r.reto === 0 ? locals.t('est_idx_reto_0_este_soy_yo') : locals.t('est_idx_reto_' + r.reto) %></span>
-                    </a>
-                    <% }) %>
-                </div>
-                <% if (a.by) { %><small class="assigned-by"><span data-i18n="est_asig_por"><%= locals.t('est_asig_por') %></span> <%= a.by %></small><% } %>
-            </article>
-            <% }) %>
-        </div>
-    </section>
-    <% } %>
+    <%- include('partials/assigned-box') %>
 
     <!-- ═══ Subject Dropdown Selector ═══ -->
     <div class="large-subject-select-container">
@@ -135,11 +111,14 @@
     <!-- ═══ Retos 0 a 6 de la materia elegida: siempre visibles, sin segundo combo ═══ -->
     <%# Cada reto de cada materia ya está en el HTML (enlace directo): mostrarlos solo depende de
         elegir la materia. El servidor envía de cada reto solo { id, level, subject, fields } (slimActivity). %>
+    <%# Adornos de la materia elegida (data_area_decor.js): los llena showAllRetos %>
+    <div class="area-band" id="homeAreaBand" aria-hidden="true" hidden></div>
     <div class="challenges-grid all-retos" id="challengesContainer" style="display: none;">
         <div class="challenge-card-wrapper" id="wrapper-reto-0">
             <div class="challenge-subpanel" id="subpanel-reto-0">
                 <div class="subpanel-content">
                     <a href="/profile" class="pastel-sub-activity-btn" id="card-profile">
+                        <i class="fas area-corner" id="reto0Corner" aria-hidden="true"></i>
                         <div class="sub-btn-content">
                             <span class="sub-btn-icon">👤</span>
                             <div class="sub-btn-info">
@@ -165,6 +144,7 @@
                                class="pastel-sub-activity-btn"
                                id="card-<%= activity.id %>"
                                data-subject="<%= activity.subject %>" style="display: none;">
+                                <i class="fas <%= areaIcons(activity.subject)[lvl % 6] %> area-corner" aria-hidden="true"></i>
                                 <div class="sub-btn-content">
                                     <span class="sub-btn-icon"><%= activity.icon || '📝' %></span>
                                     <div class="sub-btn-info">
@@ -189,19 +169,6 @@
         .all-retos .challenge-card-wrapper, .all-retos .challenge-subpanel, .all-retos .subpanel-content { display: contents; }
         .all-retos .pastel-sub-activity-btn { width: auto; max-width: none; margin: 0; }
         .all-retos .reto-num { font-weight: 800; }
-        .assigned-box { margin: 18px 0 8px; padding: 18px; border-radius: 16px; background: #fff8e6; border: 1px solid #f5d27a; }
-        .assigned-box h2 { margin: 0 0 12px; font-size: 1.15em; display: flex; gap: 8px; align-items: center; }
-        .assigned-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-        .assigned-card { background: #fff; border: 1px solid #f0e2b6; border-radius: 12px; padding: 12px 14px; }
-        .assigned-card.is-done { border-color: #86efac; background: #f0fdf4; }
-        .assigned-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-        .assigned-due { font-size: .85em; color: #92400e; font-weight: 600; }
-        .assigned-note { margin: 6px 0 0; font-size: .9em; color: #475569; }
-        .assigned-retos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .assigned-reto { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 999px; border: 1px solid #e2e8f0; text-decoration: none; color: #111; font-size: .86em; font-weight: 600; background: #fff; }
-        .assigned-reto.st-won { border-color: #86efac; }
-        .assigned-reto.st-started { border-color: #fcd34d; }
-        .assigned-by { display: block; margin-top: 8px; color: #64748b; }
         @media (max-width: 480px) { .all-retos { grid-template-columns: 1fr; } }
         /* Reto 0: barra dividida en sus 6 niveles (3-dic-2026) */
         .r0-home-segs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
@@ -229,6 +196,8 @@
             const reto0Status = <%- JSON.stringify(typeof reto0Status !== 'undefined' ? reto0Status : {}) %>;
             // Avance del Reto 0 por materia (services/reto0_progress.js): { materia: { done, pct } }
             const reto0Progress = <%- JSON.stringify(typeof reto0Progress !== 'undefined' ? reto0Progress : {}) %>;
+            // Adornos y color de cada materia
+            const areaDecor = <%- JSON.stringify(Object.fromEntries((subjects || []).map(s => [s.id, { icons: areaIcons(s.id), color: s.color, name: s.name }]))).replace(/</g, '\\u003c') %>;
             const T = (key, fallback) => (window.t && window.t(key) !== key ? window.t(key) : fallback);
 
             function retosOf(subject) {
@@ -292,12 +261,53 @@
                 });
             }
 
+            // Barra negra: el reto en curso de la materia elegida o, si no hay ninguno a medias, el siguiente
+            function updateCurrentReto(progress) {
+                const box = document.getElementById('currentReto');
+                if (!box) return;
+                const subject = subjectCombo.value;
+                box.hidden = !subject;
+                if (!subject) return;
+                const r0 = reto0Progress[subject] || { done: 0 };
+                const list = [{ n: 0, done: !!reto0Status[subject], started: r0.done > 0 }];
+                retosOf(subject).forEach(act => {
+                    const filled = (progress[act.id] || {}).fieldsCompleted || 0;
+                    list.push({ n: Number(act.level), done: act.fields > 0 && filled >= act.fields, started: filled > 0 });
+                });
+                const current = list.find(r => r.started && !r.done) || list.find(r => !r.done);
+                const lang = window.langUtils ? window.langUtils.getLang() : 'es';
+                const names = (areaDecor[subject] || {}).name || {};
+                const label = document.getElementById('currentRetoLabel');
+                const labelKey = !current ? 'hdr_materia_completa' : current.started ? 'hdr_reto_en_curso' : 'hdr_siguiente_reto';
+                label.setAttribute('data-i18n', labelKey);
+                label.textContent = T(labelKey, 'Reto en curso');
+                const retoName = current ? T(current.n === 0 ? 'est_idx_reto_0_este_soy_yo' : 'est_idx_reto_' + current.n, 'Reto ' + current.n) + ' · ' : '';
+                document.getElementById('currentRetoName').textContent = retoName + (names[lang] || names.es || '');
+            }
+
+            function showAreaDecor(subject) {
+                const band = document.getElementById('homeAreaBand');
+                const decor = areaDecor[subject];
+                band.hidden = !decor;
+                if (!decor) return;
+                band.style.setProperty('--area', decor.color);
+                container.style.setProperty('--area', decor.color);
+                band.replaceChildren(...decor.icons.concat(decor.icons).map(icon => {
+                    const i = document.createElement('i');
+                    i.className = 'fas ' + icon;
+                    return i;
+                }));
+                document.getElementById('reto0Corner').className = 'fas area-corner ' + decor.icons[0];
+            }
+
             // Muestra el Reto 0 y los retos 1 a 6 de la materia en una cuadrícula
             window.showAllRetos = function (subject) {
+                showAreaDecor(subject);
                 if (!subject) {
                     container.classList.remove('is-open');
                     container.style.display = 'none';
                     if (placeholder) placeholder.style.display = 'block';
+                    updateCurrentReto({});
                     return;
                 }
                 if (placeholder) placeholder.style.display = 'none';
@@ -309,6 +319,7 @@
                 // Alemán e Inglés se muestran en su idioma sin cambiar la preferencia del estudiante
                 if (window.langUtils && window.langUtils.showSubjectLang) window.langUtils.showSubjectLang(subject);
                 updateProgressLabels(window.latestProgressResult || {});
+                updateCurrentReto(window.latestProgressResult || {});
             };
 
             subjectCombo.addEventListener('change', e => {
@@ -329,7 +340,10 @@
                 safeStorage.set('localStorage', 'selectedSubject', link.getAttribute('data-assign-subject'));
             }));
 
-            document.addEventListener('langchange', () => updateProgressLabels(window.latestProgressResult || {}));
+            document.addEventListener('langchange', () => {
+                updateProgressLabels(window.latestProgressResult || {});
+                updateCurrentReto(window.latestProgressResult || {});
+            });
 
             const welcomeModal = document.getElementById('welcomeModal');
             const closeWelcomeModal = document.getElementById('closeWelcomeModal');

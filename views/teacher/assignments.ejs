@@ -68,11 +68,13 @@
 <body>
 <%- include('../partials/sidebar', { context: 'teacher', activeItem: 'assignments' }) %>
 <main class="main-content as-main" id="mainContent">
+    <%- include('../partials/tech-decor') %>
     <section class="as-head">
         <div>
             <h1 data-i18n="doc_asig_titulo"><%= locals.t('doc_asig_titulo') %></h1>
             <p data-i18n="doc_asig_intro"><%= locals.t('doc_asig_intro') %></p>
         </div>
+        <a class="as-btn" href="/teacher/bank" style="text-decoration:none"><i class="fas fa-rocket"></i> <span data-i18n="doc_bank_titulo"><%= locals.t('doc_bank_titulo') %></span></a>
     </section>
 
     <div id="storageWarn" class="as-warn" hidden data-i18n="doc_asig_aviso_archivo"><%= locals.t('doc_asig_aviso_archivo') %></div>
@@ -153,6 +155,8 @@
     const lang = () => (window.langUtils ? window.langUtils.getLang() : '<%= lang %>');
     const subjectName = id => { const s = SUBJECTS.find(x => x.id === id); return s ? (s.name[lang()] || s.name.es) : id; };
 
+    let editingBank = false;          // la asignación en edición lleva retos del banco
+    const bankTitle = b => b.emoji + ' ' + (b.title[lang()] || b.title.es);
     let classes = [];                 // [{ class_name, count, level }]
     const studentsByClass = {};       // class -> [{ code, full_name }]
     const wholeClasses = new Set();   // cursos completos
@@ -260,7 +264,7 @@
     async function saveAssignment(ev) {
         ev.preventDefault();
         const value = formValue();
-        if (!value.retos.length) return setMsg(T('doc_asig_falta_reto', 'Elige al menos un reto.'), false), false;
+        if (!value.retos.length && !editingBank) return setMsg(T('doc_asig_falta_reto', 'Elige al menos un reto.'), false), false;
         if (!value.class_names.length && !value.student_codes.length) return setMsg(T('doc_asig_falta_destinatario', 'Elige al menos un curso o un estudiante.'), false), false;
         const id = document.getElementById('editId').value;
         const btn = document.getElementById('saveBtn');
@@ -279,6 +283,7 @@
     }
 
     function resetForm(keepMsg) {
+        editingBank = false;
         document.getElementById('assignForm').reset();
         document.getElementById('editId').value = '';
         document.getElementById('cancelEdit').hidden = true;
@@ -292,6 +297,7 @@
         const json = await api('/api/assignments/' + id);
         const a = json.assignment;
         document.getElementById('editId').value = a.id;
+        editingBank = a.bank.length > 0;
         document.getElementById('fSubject').value = a.subject;
         document.getElementById('fTitle').value = a.title || '';
         document.getElementById('fDue').value = a.due_date || '';
@@ -319,9 +325,9 @@
         box.textContent = T('doc_asig_cargando', 'Cargando…');
         try {
             const json = await api('/api/assignments/' + id + '/progress');
-            const retos = json.assignment.retos;
+            const columns = [...json.assignment.retos.map(n => 'Reto ' + n), ...json.assignment.bank.map(bankTitle)];
             box.innerHTML = `<p style="margin:0 0 8px;font-weight:600">${json.summary.done}/${json.summary.total} ${esc(T('doc_asig_completaron', 'completaron'))} · ${json.summary.started} ${esc(T('doc_asig_en_curso', 'en curso'))}</p>
-                <table><thead><tr><th>${esc(T('doc_asig_estudiante', 'Estudiante'))}</th><th>${esc(T('doc_asig_curso', 'Curso'))}</th>${retos.map(n => `<th>Reto ${n}</th>`).join('')}</tr></thead>
+                <table><thead><tr><th>${esc(T('doc_asig_estudiante', 'Estudiante'))}</th><th>${esc(T('doc_asig_curso', 'Curso'))}</th>${columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
                 <tbody>${json.students.map(s => `<tr><td>${esc(s.full_name || s.code)} <code style="color:#94a3b8">${esc(s.code)}</code></td><td class="notranslate" translate="no">${esc(s.class_name)}</td>
                 ${s.retos.map(r => `<td class="st-${r.status}" title="${esc(T('doc_asig_estado_' + r.status, r.status))}">${STATUS_ICON[r.status]} ${r.percent != null && r.status !== 'pending' ? r.percent + '%' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
         } catch (e) {
@@ -350,6 +356,7 @@
                             </div>
                             <div class="as-tags">
                                 ${a.retos.map(n => `<span class="as-tag">Reto ${n}</span>`).join('')}
+                                ${a.bank.map(b => `<span class="as-tag">${esc(bankTitle(b))}</span>`).join('')}
                                 ${(a.class_names || []).map(c => `<span class="as-tag notranslate" translate="no">${esc(c)}</span>`).join('')}
                                 ${(a.student_codes || []).length ? `<span class="as-tag">+${a.student_codes.length} ${esc(T('doc_asig_individuales', 'individuales'))}</span>` : ''}
                             </div>

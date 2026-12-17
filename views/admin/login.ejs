@@ -14,6 +14,7 @@
             background: #f6f6f6;
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             margin: 0;
@@ -22,6 +23,7 @@
         }
         body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, #111111 0 16.66%, #c03928 16.66% 33.33%, #f0ce2d 33.33% 75%, #21529b 75% 87.5%, #c03928 87.5% 100%); }
 
+        .tech-band { width: 100%; max-width: 900px; }
         .admin-login-card {
             position: relative;
             background: white;
@@ -122,6 +124,7 @@ const profileInfo = {
 %>
 
 <body>
+    <%- include('../partials/tech-decor') %>
     <main class="admin-login-card <%= profile ? 'profile-' + profile : '' %>">
         <div style="display: flex; justify-content: flex-end; margin: -20px -10px 4px 0;">
             <%- include('../partials/lang-switch') %>

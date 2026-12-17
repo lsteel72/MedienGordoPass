@@ -61,6 +61,30 @@
                         <strong class="dsb-student-name notranslate" translate="no" id="studentFullName"><%= names.full %></strong>
                     </span>
                 </div>
+                <%# Qué reto se está desarrollando: en la página de un reto, ese reto; en el inicio visual, el
+                    primero sin ganar; en el inicio de K3 a K12 lo escribe index.ejs según la materia. %>
+                <%
+                const barActivity = locals.activity && locals.activity.id ? locals.activity : null;
+                const barBank = locals.bankItem || null; // reto del banco (views/bank-activity.ejs)
+                const barStops = !barActivity && locals.selected && locals.stops ? locals.stops : null;
+                const barStop = barStops ? (barStops.find(s => !s.won && s.started) || barStops.find(s => !s.won)) : null;
+                const barReto = barActivity ? locals.retoNumberOf(barActivity.id) : barStop ? barStop.n : null;
+                const barSubject = barActivity ? locals.subjectInfo(barActivity.subject) : barStops ? locals.selected : null;
+                const barLabelKey = barBank || barActivity || (barStop && barStop.started) ? 'hdr_reto_en_curso' : barStops && !barStop ? 'hdr_materia_completa' : 'hdr_siguiente_reto';
+                const barRetoKey = barReto === 0 ? 'est_idx_reto_0_este_soy_yo' : 'est_idx_reto_' + barReto;
+                %>
+                <% if (barBank || barReto !== null || barStops || locals.slimRetos) { %>
+                <div class="dsb-reto-now" id="currentReto" role="status"<% if (locals.slimRetos) { %> hidden<% } %>>
+                    <i class="fas fa-flag-checkered" aria-hidden="true"></i>
+                    <span>
+                        <span class="dsb-student-label" id="currentRetoLabel" data-i18n="<%= barLabelKey %>"><%= locals.t(barLabelKey) %></span>
+                        <strong id="currentRetoName"><% if (barBank) { %><span data-lang-content="<%= JSON.stringify(barBank.title) %>"><%= barBank.title[lang] %></span><% } %><% if (barReto !== null) { %><span data-i18n="<%= barRetoKey %>"><%= locals.t(barRetoKey) %></span><% } %><% if (barSubject) { %><% if (barReto !== null) { %> · <% } %><span data-lang-content="<%- JSON.stringify(barSubject.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;') %>"><%= barSubject.name[lang] || barSubject.name.es %></span><% } %></strong>
+                    </span>
+                </div>
+                <% } %>
+                <% if (barBank || barActivity || barStops) { %>
+                <a href="/" class="dsb-main-menu" id="backToMainMenu"><i class="fas fa-house" aria-hidden="true"></i> <span data-i18n="hdr_regresar_menu"><%= locals.t('hdr_regresar_menu') %></span></a>
+                <% } %>
                 <div class="dsb-student-facts">
                     <span class="dsb-chip is-class"><span data-i18n="classLabel"><%= locals.t('classLabel') %></span>&nbsp;<span class="notranslate" translate="no"><%= student.class_name %></span></span>
                     <span class="dsb-chip is-year" title="<%= locals.t('hdr_anio_en_curso') %>" data-i18n-title="hdr_anio_en_curso"><i class="fas fa-calendar-days" aria-hidden="true"></i> <span data-i18n="schoolYear"><%= locals.t('schoolYear') %></span>&nbsp;<span class="notranslate" translate="no"><%= (locals.schoolYear || {}).label || '' %></span></span>

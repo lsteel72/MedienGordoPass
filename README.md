@@ -126,6 +126,17 @@ Se guardan en la tabla `activity_assignments` de Supabase: **ejecute una vez
 `migrations/003_activity_assignments.sql`** en el SQL Editor. Mientras la tabla no exista, se usan
 `data/activity_assignments.json` (en CapRover se pierde al publicar) y la página lo avisa.
 
+### Crear retos (banco de actividades)
+
+`/teacher/bank` propone al docente 10 WebQuests con 30 actividades cortas para Klasse 3 (`data_challenge_bank.js`) y
+destaca la primera que aún no ha asignado. Se asignan a una o varias clases; el estudiante ve el dibujo, 3 o 4 pasos y el
+botón «¡Lo hice!» (`/banco/<id>`). Lo marca el propio estudiante: no da estrellas ni cuenta en los indicadores.
+
+- **Todo se edita en la página:** dibujo, nombre, pasos, edad, herramienta, enlace y WebQuests. Los 30 de partida los edita
+  cualquier docente y siempre vuelven al original; los creados, su autor o el panel. Un cambio se ve también en lo ya asignado.
+- **Dónde se guarda:** `data/challenge_bank.json` (`services/challenge_bank.js`). Es un archivo de estado: en CapRover debe
+  estar en un directorio persistente o respaldarse antes de publicar.
+
 ## Base de Datos
 
 Ejecutar el SQL en Supabase SQL Editor:
@@ -376,12 +387,24 @@ la página pasa `{ reader: true }`).
   colores del colegio, textos tipo frase y dos firmas: «Mg. Luis Carlos Acero · Coordinación» y
   «Dir. Hellman Vallejo · Dirección PSP» (claves `est_cert_firma1_*` y `est_cert_firma2_*`, editables en
   Textos e idiomas; las usa también el certificado que ve el estudiante). Se imprimen en A4 horizontal o
-  se guardan en PDF y llevan el escudo del colegio (`public/img/escudo-colegio.png`).
+  se guardan en PDF y llevan el escudo del colegio (`public/img/escudo-colegio.png`). Encima de cada línea
+  quedan unos 2 cm para firmar a mano. En modo Profesor un combo elige uno o todos los docentes; la búsqueda
+  va aparte, en la pestaña «Buscar profesores capacitados», y no cambia la lista de certificados.
 - Inicio › Estudiantes sin empezar el Medienpass: por clase y segmento, cuántos estudiantes no han
   guardado ningún reto en el año elegido, con sus nombres (`services/no_progress.js`).
 - Indicadores › Avance retos: por materia, el % de estudiantes de cada clase que ganó cada reto
   (0 a 6) y cuántos lo tienen en curso, con detalle por estudiante. Usa el mismo cálculo que los
   certificados.
+
+## Barra negra, combo de materias y adornos
+
+- **Barra negra del estudiante** (`views/partials/header.ejs`): dentro de un reto muestra «Reto en curso» y el
+  botón «Regresar al menú principal». En el inicio, al elegir la materia, muestra el reto a medias o, si no hay,
+  «Siguiente reto».
+- **Materias en combo:** inicio del estudiante, Medienpass visual y Administración › Materias (con «Todas las
+  asignaturas» para ver la tabla completa).
+- **Adornos por materia** (`data_area_decor.js`, `views/partials/area-decor.ejs`): franja, tarjetas del inicio y
+  fondo de las preguntas, con los íconos y el color de cada materia. Una materia nueva usa íconos generales.
 
 ## Indicadores institucionales
 

@@ -1,0 +1,46 @@
+<%- include('partials/header') %>
+<%# Un reto del banco para el estudiante: dibujo grande, 3 o 4 pasos cortos y un solo botón. %>
+<link rel="stylesheet" href="/css/bank.css">
+<article class="bk-kid bk-<%= bankItem.kind %>">
+    <div class="bk-kid-top">
+        <span class="bk-kid-emoji" aria-hidden="true"><%= bankItem.emoji %></span>
+        <h1 data-lang-content="<%= JSON.stringify(bankItem.title) %>"><%= bankItem.title[lang] %></h1>
+        <% if (bankItem.tool) { %><span class="bk-tool"><i class="fas fa-laptop" aria-hidden="true"></i> <%= bankItem.tool %></span><% } %>
+    </div>
+    <ol class="bk-kid-steps">
+        <% bankItem.steps.forEach((step, i) => { %>
+        <li><span class="bk-num" aria-hidden="true"><%= i + 1 %></span> <span data-lang-content="<%= JSON.stringify(step) %>"><%= step[lang] %></span></li>
+        <% }) %>
+    </ol>
+    <div class="bk-kid-actions">
+        <% if (bankItem.link) { %><a class="bk-btn is-open" href="<%= bankItem.link %>" target="_blank" rel="noopener noreferrer"><i class="fas fa-play" aria-hidden="true"></i> <span data-i18n="est_bank_abrir"><%= locals.t('est_bank_abrir') %></span></a><% } %>
+        <button type="button" class="bk-btn is-done" id="bankDone" aria-pressed="<%= bankDone ? 'true' : 'false' %>"><i class="fas fa-check" aria-hidden="true"></i> <span id="bankDoneText"><%= locals.t(bankDone ? 'est_bank_hecho' : 'est_bank_lo_hice') %></span></button>
+    </div>
+    <p class="bk-kid-msg" id="bankMsg" role="status"></p>
+</article>
+<script>
+    (function () {
+        const button = document.getElementById('bankDone');
+        const msg = document.getElementById('bankMsg');
+        let done = <%= bankDone ? 'true' : 'false' %>;
+        const paint = () => {
+            button.setAttribute('aria-pressed', String(done));
+            document.getElementById('bankDoneText').textContent = window.t(done ? 'est_bank_hecho' : 'est_bank_lo_hice');
+            msg.textContent = done ? window.t('est_bank_felicitacion') : '';
+        };
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+                const res = await fetch('/api/student/bank/<%= bankItem.id %>/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !done }) });
+                const json = await res.json();
+                if (!json.success) throw new Error();
+                done = json.done;
+                paint();
+            } catch (e) { msg.textContent = window.t('est_bank_error'); }
+            button.disabled = false;
+        });
+        document.addEventListener('langchange', paint);
+        document.addEventListener('DOMContentLoaded', paint);
+    })();
+</script>
+<%- include('partials/footer') %>

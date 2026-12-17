@@ -5,22 +5,24 @@ const langAttr = obj => JSON.stringify(obj).replace(/&/g, '&amp;').replace(/'/g,
 const langText = obj => (obj && (obj[locals.lang] || obj.es)) || '';
 %>
 <div class="vis-page">
-<% if (!selected) { %>
-    <div class="vis-title-row">
-        <h2 class="vis-title" data-i18n="est_vis_elige_materia"><%= locals.t('est_vis_elige_materia') %></h2>
-        <button type="button" class="vis-speak" data-speak-key="est_vis_elige_materia" aria-label="<%= locals.t('est_vis_escuchar') %>" data-i18n-aria-label="est_vis_escuchar">🔊</button>
+    <%- include('../partials/tech-decor') %>
+    <%- include('../partials/assigned-box') %>
+    <%# La materia se elige en un combo (cada opción con su dibujo) y siempre queda a la vista %>
+    <div class="large-subject-select-container vis-subjects">
+        <div class="vis-title-row">
+            <label class="vis-title" for="visSubjectCombo" data-i18n="est_vis_elige_materia"><%= locals.t('est_vis_elige_materia') %></label>
+            <button type="button" class="vis-speak" data-speak-key="est_vis_elige_materia" aria-label="<%= locals.t('est_vis_escuchar') %>" data-i18n-aria-label="est_vis_escuchar">🔊</button>
+        </div>
+        <select id="visSubjectCombo" class="large-subject-combo" onchange="if (this.value) window.location.href = '/?subject=' + encodeURIComponent(this.value);">
+            <option value="" disabled <%= selected ? '' : 'selected' %> data-i18n-option="est_idx_selecciona_la_asignatura_a_trabajar"><%= locals.t('est_idx_selecciona_la_asignatura_a_trabajar') %></option>
+            <% subjects.forEach(s => { %>
+            <option value="<%= s.id %>" <%= selected && selected.id === s.id ? 'selected' : '' %> data-names='<%- langAttr(s.name) %>' data-icon="<%= pictureOf(s.id) %>"><%= pictureOf(s.id) %> <%= langText(s.name) %></option>
+            <% }) %>
+        </select>
     </div>
-    <div class="vis-subjects">
-        <% subjects.forEach(s => { %>
-        <a class="vis-subject" href="/?subject=<%= encodeURIComponent(s.id) %>" style="--vis-color: <%= s.color %>;" data-speak-text='<%- langAttr(s.name) %>'>
-            <span class="vis-subject-picture" aria-hidden="true"><%= pictureOf(s.id) %></span>
-            <span class="vis-subject-name" data-lang-content='<%- langAttr(s.name) %>'><%= langText(s.name) %></span>
-        </a>
-        <% }) %>
-    </div>
-<% } else { %>
+<% if (selected) { %>
+    <%- include('../partials/area-decor', { decorSubject: selected.id }) %>
     <div class="vis-title-row">
-        <a class="vis-back" href="/" aria-label="<%= locals.t('est_vis_otra_materia') %>" data-i18n-aria-label="est_vis_otra_materia">⬅️</a>
         <span class="vis-title-picture" aria-hidden="true"><%= pictureOf(selected.id) %></span>
         <h2 class="vis-title" data-lang-content='<%- langAttr(selected.name) %>'><%= langText(selected.name) %></h2>
     </div>

@@ -1009,6 +1009,9 @@
     </style>
     <%# Certificados Medienpass. printCertificates() copia este bloque al iframe de impresión. %>
     <style id="certStyles">
+        .subject-pick-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+        .subject-pick-bar label { flex: 0 1 340px; font-weight: 700; color: #334155; }
+        .subject-pick-bar select { display: block; width: 100%; margin-top: 6px; }
         .cert-mode { display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 16px; background: #eef2ff; border-radius: 12px; }
         .cert-mode-btn { border: 0; background: transparent; padding: 9px 18px; border-radius: 9px; font-weight: 700; color: #4338ca; cursor: pointer; font-size: 0.95em; }
         .cert-mode-btn.active { background: #4f46e5; color: white; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3); }
@@ -1038,7 +1041,7 @@
         .mp-cert-brand { font-family: 'Roboto Slab', Georgia, serif; font-weight: 700; font-size: 1.7em; color: #ffffff; }
         .mp-cert-school { font-size: 0.85em; line-height: 1.4; color: var(--c-gold); }
         .mp-cert-badge { font-size: 2.8em; margin-top: 6px; }
-        .mp-cert-main { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 30px 44px; text-align: left; }
+        .mp-cert-main { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 24px 44px; text-align: left; }
         .mp-cert-kicker { font-weight: 700; font-size: 1.15em; color: var(--c-red); }
         .mp-cert-lead { margin-top: 6px !important; color: #4a4a4a; font-size: 1em; }
         .mp-cert-name { font-family: 'Roboto Slab', Georgia, serif; font-size: 2.1em; font-weight: 700; line-height: 1.15; color: var(--c-black);
@@ -1054,7 +1057,8 @@
         .mp-cert-score { align-self: flex-start; margin-top: 6px !important; padding: 6px 16px; border-radius: 999px; background: var(--c-gold); color: var(--c-black); font-weight: 700; }
         .mp-cert-email { font-family: Consolas, monospace; color: #333333; font-size: 0.9em; }
         .mp-cert-date { margin-top: 4px !important; color: #4a4a4a; font-size: 0.92em; }
-        .mp-cert-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 22px; }
+        /* Encima de cada línea queda el espacio para firmar a mano (unos 2 cm en A4) */
+        .mp-cert-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 84px; }
         .mp-cert-sign { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1.5px solid var(--c-black); text-align: center; }
         .mp-cert-sign strong { font-size: 0.95em; color: var(--c-black); }
         .mp-cert-sign span { font-size: 0.85em; color: var(--c-red); font-weight: 600; }
@@ -1385,7 +1389,10 @@
                     <p style="color: #6b7280; font-size: 0.9em;"><span data-i18n="adm_materias_ayuda"><%= locals.t('adm_materias_ayuda') %></span></p>
                     <p id="subjectsLoading" style="color:#64748b;" hidden><i class="fas fa-spinner fa-spin"></i> <span data-i18n="adm_cargando"><%= locals.t('adm_cargando') %></span></p>
                     <%# Nueva materia: queda activa con retos 0 a 6 de contenido genérico (data_generic_subject.js) %>
-                    <div class="new-subject-bar">
+                    <div class="new-subject-bar subject-pick-bar">
+                        <label for="subjectsPick"><span data-i18n="adm_mat_elegir"><%= locals.t('adm_mat_elegir') %></span>
+                            <select id="subjectsPick" onchange="subjectsPicked = this.value; renderSubjectsAdmin();"></select>
+                        </label>
                         <button type="button" class="btn btn-primary" id="newSubjectBtn" onclick="toggleNewSubjectForm(true)"><i class="fas fa-plus"></i> <span data-i18n="adm_mat_nueva"><%= locals.t('adm_mat_nueva') %></span></button>
                     </div>
                     <form id="newSubjectForm" class="new-subject-form" hidden onsubmit="createSubject(event)">
@@ -1488,6 +1495,7 @@
                     <div class="cert-mode" role="group" aria-label="<%= locals.t('adm_certificados_medienpass') %>">
                         <button type="button" class="cert-mode-btn active" data-mode="student" onclick="setCertMode('student')" aria-pressed="true"><i class="fas fa-user-graduate"></i> <span data-i18n="adm_cert_estudiante"><%= locals.t('adm_cert_estudiante') %></span></button>
                         <button type="button" class="cert-mode-btn" data-mode="teacher" onclick="setCertMode('teacher')" aria-pressed="false"><i class="fas fa-user-tie"></i> <span data-i18n="adm_cert_profesor"><%= locals.t('adm_cert_profesor') %></span></button>
+                        <button type="button" class="cert-mode-btn" data-mode="search" onclick="setCertMode('search')" aria-pressed="false"><i class="fas fa-magnifying-glass"></i> <span data-i18n="adm_cert_buscar_capacitados"><%= locals.t('adm_cert_buscar_capacitados') %></span></button>
                     </div>
                     <div class="filter-bar" id="certStudentFilters">
                         <select id="certClass" onchange="fillCertSubjects()" aria-label="<%= locals.t('adm_seleccionar_clase') %>">
@@ -1502,6 +1510,10 @@
                         <button type="button" class="btn btn-primary" onclick="loadStudentCertificates()"><i class="fas fa-search"></i> <span data-i18n="adm_generar_certificados"><%= locals.t('adm_generar_certificados') %></span></button>
                     </div>
                     <div class="filter-bar" id="certTeacherFilters" hidden>
+                        <select id="certTeacherPick" onchange="renderCertificates()" aria-label="<%= locals.t('adm_cert_elegir_docente') %>" data-i18n-aria-label="adm_cert_elegir_docente"></select>
+                    </div>
+                    <%# Búsqueda de docentes capacitados: aparte, no cambia la lista de certificados %>
+                    <div class="filter-bar" id="certSearchFilters" hidden>
                         <input type="search" id="certTeacherSearch" class="search-field" autocomplete="off" oninput="renderCertificates()" placeholder="<%= locals.t('adm_buscar_docente') %>" data-i18n-placeholder="adm_buscar_docente" aria-label="<%= locals.t('adm_buscar_docente') %>">
                     </div>
                     <div class="cert-actions" id="certActions" hidden>
@@ -1989,6 +2001,7 @@
         <!-- ═══════════ MAIN TAB: DASHBOARD EJECUTIVO ═══════════ -->
         <div class="tab-content" id="maintab-executive">
             <div class="exec-container">
+                <%- include('../partials/tech-decor') %>
                 <!-- Filters -->
                 <div class="filters">
                     <label><strong><span data-i18n="adm_periodo"><%= locals.t('adm_periodo') %></span></strong></label>
@@ -3859,6 +3872,7 @@
         // Una materia inactiva no se ofrece en los combos ni al estudiante; no se borra nada.
         let subjectRows = null;
         let subjectEditingId = null;
+        let subjectsPicked = null; // materia elegida en el combo; '_todas' = la tabla completa
 
         async function loadSubjectsAdmin() {
             const loading = document.getElementById('subjectsLoading');
@@ -3888,7 +3902,16 @@
                     <button type="button" class="btn btn-sm btn-light" data-id="${s.id}" onclick="restoreSubjectRow(this.dataset.id)"><i class="fas fa-rotate-left"></i> ${escapeHtml(window.t('adm_mat_restaurar'))}</button>
                 </li>`).join('');
             }
-            document.getElementById('subjectsTableBody').innerHTML = subjectRows.filter(s => !s.deleted).map(s => {
+            // Combo de materias: se ve la elegida, o todas
+            const available = subjectRows.filter(s => !s.deleted);
+            if (subjectsPicked !== '_todas' && !available.some(s => s.id === subjectsPicked)) subjectsPicked = available.length ? available[0].id : '_todas';
+            const pickLang = window.langUtils ? window.langUtils.getLang() : 'es';
+            const pick = document.getElementById('subjectsPick');
+            pick.innerHTML = available.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name[pickLang] || s.name.es)}${s.active ? '' : ' (' + escapeHtml(window.t('adm_materia_inactiva')) + ')'}</option>`).join('')
+                + `<option value="_todas">${escapeHtml(window.t('adm_todas_las_asignaturas'))}</option>`;
+            pick.value = subjectsPicked;
+            pick.disabled = !!subjectEditingId;
+            document.getElementById('subjectsTableBody').innerHTML = available.filter(s => subjectsPicked === '_todas' || s.id === subjectsPicked).map(s => {
                 const state = `<span class="subject-state ${s.active ? 'on' : 'off'}">${escapeHtml(window.t(s.active ? 'adm_materia_activa' : 'adm_materia_inactiva'))}</span>`;
                 if (s.id === subjectEditingId) {
                     return `<tr class="editing" data-id="${s.id}">
@@ -3988,6 +4011,7 @@
                 if (!result.success) return showToast(window.t('adm_error') + (result.message || ''), true);
                 const s = result.subject;
                 subjectRows = [...(subjectRows || []), s];
+                subjectsPicked = s.id;
                 TEACHER_SUBJECTS.push({ id: s.id, name: s.name, icon: s.icon });
                 toggleNewSubjectForm(false);
                 renderSubjectsAdmin();
@@ -4346,16 +4370,17 @@
 
         function setCertMode(mode) {
             certMode = mode;
-            document.querySelectorAll('.cert-mode-btn').forEach(b => {
+            document.querySelectorAll('#sub-certificates .cert-mode-btn').forEach(b => {
                 b.classList.toggle('active', b.dataset.mode === mode);
                 b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
             });
             document.getElementById('certStudentFilters').hidden = mode !== 'student';
             document.getElementById('certTeacherFilters').hidden = mode !== 'teacher';
+            document.getElementById('certSearchFilters').hidden = mode !== 'search';
             certData = null;
             document.getElementById('certOutput').innerHTML = '';
             document.getElementById('certActions').hidden = true;
-            if (mode === 'teacher') loadTeacherCertificates();
+            if (mode !== 'student') return loadTeacherCertificates(mode);
         }
 
         function certLoading() {
@@ -4380,12 +4405,14 @@
             }
         }
 
-        async function loadTeacherCertificates() {
+        // Docentes capacitados: mode 'teacher' = sus certificados; 'search' = solo la búsqueda
+        async function loadTeacherCertificates(mode) {
             certLoading();
             try {
                 const result = await (await fetch('/api/admin/teachers')).json();
                 if (!result.success) throw new Error(result.message || '');
-                certData = { mode: 'teacher', rows: result.teachers.filter(t => t.training_completed) };
+                if (certMode !== mode) return; // cambió de pestaña mientras cargaba
+                certData = { mode, rows: result.teachers.filter(t => t.training_completed) };
                 renderCertificates();
             } catch (e) {
                 certData = null;
@@ -4468,6 +4495,21 @@
             </article>`;
         }
 
+        // Desde la búsqueda: abre el certificado de ese docente
+        async function showTeacherCertificate(id) {
+            await setCertMode('teacher');
+            document.getElementById('certTeacherPick').value = id;
+            renderCertificates();
+        }
+
+        function fillCertTeachers() {
+            const select = document.getElementById('certTeacherPick');
+            const previous = select.value;
+            select.innerHTML = `<option value="">${escapeHtml(window.t('adm_cert_todos_docentes'))}</option>`
+                + certData.rows.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(properName([t.last_name, t.first_name].filter(Boolean).join(' ')))}</option>`).join('');
+            if (certData.rows.some(t => String(t.id) === previous)) select.value = previous;
+        }
+
         function renderCertificates() {
             const output = document.getElementById('certOutput');
             if (!certData || !output) return;
@@ -4492,19 +4534,25 @@
                     html += '</tbody></table></div>';
                 }
                 if (!certs.length) html += `<p class="cert-empty">${escapeHtml(window.t('adm_js_cert_ninguno_est'))}</p>`;
+            } else if (certData.mode === 'teacher') {
+                fillCertTeachers();
+                const picked = document.getElementById('certTeacherPick').value;
+                certs = certData.rows.filter(t => !picked || String(t.id) === picked);
+                document.getElementById('certSummary').textContent = certReplace(window.t('adm_js_cert_resumen_doc'), { n: certData.rows.length });
+                if (!certs.length) html += `<p class="cert-empty">${escapeHtml(window.t('adm_js_cert_ninguno_doc'))}</p>`;
             } else {
                 const query = searchValue('certTeacherSearch');
-                certs = certData.rows.filter(t => matchesWords(normalizeSearch(`${t.first_name || ''} ${t.last_name || ''}`), query));
-                document.getElementById('certSummary').textContent = certReplace(window.t('adm_js_cert_resumen_doc'), { n: certData.rows.length });
-                if (certs.length) {
+                const found = certData.rows.filter(t => matchesWords(normalizeSearch(`${t.first_name || ''} ${t.last_name || ''}`), query));
+                if (found.length) {
                     html += `<div style="overflow-x:auto;"><table class="admin-table cert-table"><thead><tr>
                         <th>#</th><th>${escapeHtml(window.t('adm_apellidos'))}</th><th>${escapeHtml(window.t('adm_nombres'))}</th>
                         <th>${escapeHtml(window.t('adm_materia_docente'))}</th><th>${escapeHtml(window.t('adm_js_cert_puntaje'))}</th>
-                        <th>${escapeHtml(window.t('adm_js_cert_fecha_test'))}</th></tr></thead><tbody>`;
-                    certs.forEach((t, i) => {
+                        <th>${escapeHtml(window.t('adm_js_cert_fecha_test'))}</th><th></th></tr></thead><tbody>`;
+                    found.forEach((t, i) => {
                         html += `<tr><td>${i + 1}</td><td><strong>${escapeHtml(t.last_name || '—')}</strong></td><td>${escapeHtml(t.first_name || '—')}</td>
                             <td>${escapeHtml(certSubjectLabel(t.subject))}</td><td>${t.training_score != null ? escapeHtml(t.training_score) + ' %' : '—'}</td>
-                            <td>${t.training_date ? escapeHtml(certDate(t.training_date)) : '—'}</td></tr>`;
+                            <td>${t.training_date ? escapeHtml(certDate(t.training_date)) : '—'}</td>
+                            <td><button type="button" class="btn btn-sm btn-edit" data-id="${escapeHtml(t.id)}" onclick="showTeacherCertificate(this.dataset.id)"><i class="fas fa-award"></i> ${escapeHtml(window.t('adm_cert_ver'))}</button></td></tr>`;
                     });
                     html += '</tbody></table></div>';
                 } else {

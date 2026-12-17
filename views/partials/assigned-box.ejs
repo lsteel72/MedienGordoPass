@@ -1,0 +1,28 @@
+<%# Actividades asignadas por los docentes: retos 0 a 6 y retos del banco (GET /api/student/assignments) %>
+<% const myAssignments = locals.assignedActivities || []; %>
+<% if (myAssignments.length) { %>
+<section class="assigned-box" aria-labelledby="assignedTitle">
+    <h2 id="assignedTitle"><i class="fas fa-list-check" aria-hidden="true"></i> <span data-i18n="est_asig_titulo"><%= locals.t('est_asig_titulo') %></span></h2>
+    <div class="assigned-list">
+        <% myAssignments.forEach(a => { const done = a.retos.every(r => r.status === 'won'); %>
+        <article class="assigned-card <%= done ? 'is-done' : '' %>">
+            <div class="assigned-head">
+                <strong><%= a.title %></strong>
+                <% if (a.due_date) { %><span class="assigned-due"><i class="fas fa-calendar" aria-hidden="true"></i> <span data-i18n="est_asig_hasta"><%= locals.t('est_asig_hasta') %></span> <%= a.due_date %></span><% } %>
+            </div>
+            <% if (a.note) { %><p class="assigned-note"><%= a.note %></p><% } %>
+            <div class="assigned-retos">
+                <% a.retos.forEach(r => { %>
+                <a class="assigned-reto st-<%= r.status %>" href="<%= r.href %>"<% if (!r.bank) { %> data-assign-subject="<%= a.subject %>"<% } %>>
+                    <span><%= r.status === 'won' ? '✅' : r.status === 'started' ? '🟡' : r.bank ? r.bank.emoji : '⏳' %></span>
+                    <% if (r.bank) { %><span data-lang-content="<%= JSON.stringify(r.bank.title) %>"><%= r.bank.title[locals.lang] %></span>
+                    <% } else { %><span><%= r.reto === 0 ? locals.t('est_idx_reto_0_este_soy_yo') : locals.t('est_idx_reto_' + r.reto) %></span><% } %>
+                </a>
+                <% }) %>
+            </div>
+            <% if (a.by) { %><small class="assigned-by"><span data-i18n="est_asig_por"><%= locals.t('est_asig_por') %></span> <%= a.by %></small><% } %>
+        </article>
+        <% }) %>
+    </div>
+</section>
+<% } %>

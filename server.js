@@ -9,6 +9,7 @@ const compression = require('compression');
 const supabase = require('./supabaseClient');
 const { allActivities, tecnologiaActivities, sharedProfile, reto0BySubject, getReto0ForSubject, getVisualReto0, registerSubjectActivities, legacyReto0Questions, klassenConfig, subjects, levels } = require('./data');
 const { picturesOf, visualCompetences } = require('./data_visual');
+const { areaIcons } = require('./data_area_decor');
 const { getReto0Study, isSimpleGrade, buildSimpleReto0Questions, getSimpleReto0Study } = require('./data_reto0_quiz');
 const teacherTest = require('./data_teacher_test');
 const { getKmkQuestions } = require('./kmk_training_questions_i18n');
@@ -24,6 +25,7 @@ const classLevels = require('./services/class_levels');
 const evidenceLinks = require('./services/evidence_links');
 const indicators = require('./services/indicators');
 const campaign = require('./services/campaign');
+const challengeBank = require('./services/challenge_bank');
 const mailer = require('./services/mailer');
 const access = require('./services/access');
 const teacherCourses = require('./services/teacher_courses');
@@ -430,7 +432,8 @@ app.locals.kmkArea = level => {
     return n >= 1 && n <= 6 ? KMK_AREAS[n - 1] : null;
 };
 // Dibujos de fondo de cada pregunta de los retos 1-6 (views/activity.ejs, .quiz-deco): el de la materia
-// y 3 de la competencia del reto, que van rotando de una pregunta a otra
+// y un ícono de la competencia del reto; los otros dos son adornos de la materia (data_area_decor.js).
+// Van rotando de una pregunta a otra
 const QUIZ_DECOR = {
     1: ['🔍', '📁', '🗂️', '🌐', '📚', '🔖'],
     2: ['💬', '🤝', '📨', '👥', '🛡️', '📣'],
@@ -443,8 +446,13 @@ app.locals.quizDecor = (level, subject, n) => {
     const set = QUIZ_DECOR[parseInt(level, 10)] || QUIZ_DECOR[1];
     const start = (Number(n) - 1) % set.length;
     const pics = picturesOf(subject) || {};
-    return [pics.topic || '⭐', set[start], set[(start + 1) % set.length], set[(start + 2) % set.length]];
+    const area = areaIcons(subject);
+    return [pics.topic || '⭐', area[start % area.length], set[start], area[(start + 3) % area.length]];
 };
+// Adornos de la materia (views/partials/area-decor.ejs) y su nombre y color para la barra negra
+app.locals.areaIcons = areaIcons;
+app.locals.subjectInfo = id => subjects.find(s => s.id === id) || null;
+app.locals.retoNumberOf = id => retoResults.retoNumber(id);
 app.locals.kmkSubcompetence = id => {
     const area = KMK_AREAS.find(a => a.subs.some(sub => sub.id === id));
     const sub = area && area.subs.find(s => s.id === id);
@@ -955,12 +963,22 @@ app.get('/api/roster/classes/:className/students', requireStaff, async (req, res
     }
 });
 
+// Retos del banco de una asignación: { id, title, emoji } (también los que ya se quitaron del banco)
+const bankExists = id => !!challengeBank.get(id);
+function bankItemsOf(a) {
+    return (a.activity_ids || []).filter(challengeBank.isBankId).map(id => {
+        const item = challengeBank.get(id);
+        return { id, emoji: (item && item.emoji) || '⭐', title: challengeBank.fill(item && item.title) };
+    });
+}
+
 // Asignación con nombres legibles para la vista
 function describeAssignment(a, roster) {
     const recipients = roster ? assignments.recipients(a, roster) : null;
     return {
         ...a,
         retos: (a.activity_ids || []).map(assignments.retoNumberOf).filter(n => n !== null),
+        bank: bankItemsOf(a),
         subject_name: (subjects.find(s => s.id === a.subject) || {}).name || null,
         recipients_count: recipients ? recipients.length : undefined
     };
@@ -985,9 +1003,11 @@ app.get('/api/assignments', requireStaff, async (req, res) => {
 });
 
 app.post('/api/assignments', requireStaff, async (req, res) => {
-    const { errors, value } = assignments.normalize(req.body || {}, { subjectIds: subjectIds() });
+    const { errors, value } = assignments.normalize(req.body || {}, { subjectIds: subjectIds(), bankExists });
     if (errors.length) return res.status(400).json({ success: false, code: 'invalid', fields: errors, message: res.locals.t('srv_asignacion_incompleta') });
     try {
+        const firstBank = value.activity_ids.find(challengeBank.isBankId);
+        if (!value.title && firstBank) value.title = challengeBank.fill(challengeBank.get(firstBank).title)[res.locals.lang];
         if (!value.title) {
             const subj = (subjects.find(s => s.id === value.subject) || {}).name || {};
             value.title = `${subj[res.locals.lang] || subj.es || value.subject} · Reto ${value.activity_ids.map(assignments.retoNumberOf).join(', ')}`;
@@ -1022,8 +1042,9 @@ app.put('/api/assignments/:id', requireStaff, async (req, res) => {
     try {
         const a = await loadEditable(req, res);
         if (!a) return;
-        const merged = { ...a, ...req.body, retos: req.body.retos || a.activity_ids };
-        const { errors, value } = assignments.normalize(merged, { subjectIds: subjectIds() });
+        const merged = { ...a, ...req.body, retos: req.body.retos || a.activity_ids,
+            bank_ids: req.body.bank_ids || (a.activity_ids || []).filter(challengeBank.isBankId) }; // el formulario de retos 0-6 no toca los del banco
+        const { errors, value } = assignments.normalize(merged, { subjectIds: subjectIds(), bankExists });
         if (errors.length) return res.status(400).json({ success: false, code: 'invalid', fields: errors, message: res.locals.t('srv_asignacion_incompleta') });
         const saved = await assignments.update(a.id, { ...value, title: value.title || a.title });
         res.json({ success: true, assignment: describeAssignment(saved, await rosterStudents()) });
@@ -1062,6 +1083,7 @@ app.post('/api/assignments/:id/archive', requireStaff, async (req, res) => {
 function assignmentStatus(a, className, responsesByActivity) {
     return (a.activity_ids || []).map(activityId => {
         const data = (responsesByActivity[activityId] && responsesByActivity[activityId].data) || {};
+        if (challengeBank.isBankId(activityId)) return { activity_id: activityId, reto: null, status: data.done ? 'won' : 'pending', percent: null };
         const result = computeRetoResult(activityId, className, data, a.subject);
         const status = result && result.won ? 'won' : hasRetoAnswers(activityId, data, a.subject) ? 'started' : 'pending';
         return { activity_id: activityId, reto: assignments.retoNumberOf(activityId), status, percent: result && typeof result.pct === 'number' ? Math.round(result.pct) : null };
@@ -1069,6 +1091,7 @@ function assignmentStatus(a, className, responsesByActivity) {
 }
 
 function retoHref(activityId, subject) {
+    if (challengeBank.isBankId(activityId)) return `/banco/${activityId}`;
     return activityId === 'profile' ? `/profile?subject=${encodeURIComponent(subject)}` : `/activity/${yearStore.activeYear()}/${activityId}`;
 }
 
@@ -1115,18 +1138,13 @@ async function studentAssignments(student) {
     const list = await assignments.forStudent(student);
     if (!list.length) return [];
     const ids = [...new Set(list.flatMap(a => a.activity_ids || []))];
-    let responses = [];
-    if (supabase && student.id && !String(student.id).startsWith('local_')) {
-        const { data } = await supabase.from('activity_responses').select('activity_id, data').eq('student_id', student.id).in('activity_id', ids);
-        responses = data || [];
-    }
-    const byActivity = {};
-    responses.forEach(r => { byActivity[r.activity_id] = r; });
+    // Lo guardado, también lo que aún no llega a Supabase
+    const byActivity = await readStoredResponses(student.id, ids);
     return list.map(a => ({
         id: a.id, title: a.title, subject: a.subject, due_date: a.due_date, note: a.note,
         subject_name: (subjects.find(s => s.id === a.subject) || {}).name || null,
         by: a.created_by_name || '',
-        retos: assignmentStatus(a, student.class_name, byActivity).map(s => ({ ...s, href: retoHref(s.activity_id, a.subject) }))
+        retos: assignmentStatus(a, student.class_name, byActivity).map(s => ({ ...s, bank: bankItemsOf({ activity_ids: [s.activity_id] })[0] || null, href: retoHref(s.activity_id, a.subject) }))
     }));
 }
 
@@ -1145,6 +1163,115 @@ app.get('/teacher/assignments', requireStaff, (req, res) => {
         staff: res.locals.staff,
         subjectList: subjects.filter(s => subjectStore.isActive(s.id)).map(s => ({ id: s.id, name: s.name }))
     });
+});
+
+// ── Banco de retos: «Crear retos» (docentes y panel) ──
+//   GET  /api/bank                       WebQuests, retos, quitados y la WebQuest que se propone
+//   POST /api/bank · PUT /api/bank/:id   crear y editar un reto
+//   POST /api/bank/:id/remove · /restore quitar (no se borra) y restaurar
+//   POST /api/bank/quests · PUT /api/bank/quests/:n
+app.get('/teacher/bank', requireStaff, (req, res) => {
+    res.render('teacher/bank', {
+        teacher: res.locals.staff.panel ? { ...(adminSession(req) || {}) } : JSON.parse(req.signedCookies.teacher_data || '{}'),
+        subjectList: subjects.filter(s => subjectStore.isActive(s.id)).map(s => ({ id: s.id, name: s.name })),
+        limits: challengeBank.LIMITS
+    });
+});
+
+app.get('/api/bank', requireStaff, async (req, res) => {
+    try {
+        const user = res.locals.staff;
+        const view = i => ({ ...i, created_by: undefined, updated_by: undefined, can_edit: challengeBank.canEdit(i, user) });
+        const items = challengeBank.list();
+        const quests = challengeBank.quests();
+        // Se propone la primera WebQuest que este docente no ha asignado
+        let used = new Set();
+        try {
+            used = new Set((await assignments.list({ includeArchived: true })).filter(a => String(a.created_by || '').toLowerCase() === user.email).flatMap(a => a.activity_ids || []));
+        } catch (e) { console.error('Banco de retos, asignaciones:', e.message); }
+        const fresh = quests.find(q => items.some(i => i.quest === q.n) && !items.some(i => i.quest === q.n && used.has(i.id)));
+        res.json({ success: true, quests, items: items.map(view), removed: challengeBank.removed().map(view), suggested: (fresh || quests[0]).n });
+    } catch (e) {
+        console.error('Banco de retos:', e);
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+function saveQuestRoute(req, res) {
+    try {
+        const quest = challengeBank.saveQuest(req.params.n == null ? null : Number(req.params.n), req.body || {}, res.locals.staff);
+        if (!quest) return res.status(400).json({ success: false, code: 'invalid', message: res.locals.t('srv_bank_incompleto') });
+        res.json({ success: true, quest });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+}
+app.post('/api/bank/quests', requireStaff, saveQuestRoute);
+app.put('/api/bank/quests/:n', requireStaff, saveQuestRoute);
+
+function editableBankItem(req, res) {
+    const item = challengeBank.get(req.params.id);
+    if (!item) { res.status(404).json({ success: false, code: 'not_found' }); return null; }
+    if (!challengeBank.canEdit(item, res.locals.staff)) { res.status(403).json({ success: false, code: 'forbidden', message: res.locals.t('srv_sin_permiso') }); return null; }
+    return item;
+}
+function saveBankRoute(req, res) {
+    try {
+        const item = req.params.id ? editableBankItem(req, res) : null;
+        if (req.params.id && !item) return;
+        const { errors, value } = challengeBank.normalize(req.body || {}, { subjectIds: subjectIds() });
+        if (errors.length) return res.status(400).json({ success: false, code: 'invalid', fields: errors, message: res.locals.t('srv_bank_incompleto') });
+        res.json({ success: true, item: item ? challengeBank.update(item.id, value, res.locals.staff) : challengeBank.create(value, res.locals.staff) });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+}
+app.post('/api/bank', requireStaff, saveBankRoute);
+app.put('/api/bank/:id', requireStaff, saveBankRoute);
+['remove', 'restore'].forEach(action => app.post('/api/bank/:id/' + action, requireStaff, (req, res) => {
+    try {
+        const item = editableBankItem(req, res);
+        if (item) res.json({ success: true, item: challengeBank[action](item.id, res.locals.staff) });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+}));
+
+// El reto del banco en el portal del estudiante y su botón «¡Lo hice!»
+app.get('/banco/:id', requireLogin, async (req, res) => {
+    const item = challengeBank.get(req.params.id);
+    if (!item) return res.redirect('/');
+    const stored = await readStoredResponse(res.locals.student.id, item.id);
+    res.render('bank-activity', {
+        student: res.locals.student,
+        section: 'banco',
+        bankItem: { ...item, title: challengeBank.fill(item.title), steps: item.steps.map(challengeBank.fill) },
+        bankDone: !!(stored.data && stored.data.done)
+    });
+});
+
+app.post('/api/student/bank/:id/done', requireLogin, async (req, res) => {
+    if (!challengeBank.get(req.params.id)) return res.status(404).json({ success: false });
+    const studentId = res.locals.student.id;
+    const row = { data: { done: !!(req.body && req.body.done) }, period: 1, school_year: yearStore.activeYear(), updated_at: new Date().toISOString() };
+    const keepLocal = syncPending => updateLocalCache(cache => {
+        cache[studentId] = cache[studentId] || {};
+        cache[studentId][req.params.id] = { ...row, syncPending };
+    });
+    try {
+        await keepLocal(!!supabase);
+        if (supabase && !String(studentId).startsWith('local_')) {
+            try {
+                const { error } = await withTimeout(supabase.from('activity_responses')
+                    .upsert({ student_id: studentId, activity_id: req.params.id, ...row }, { onConflict: 'student_id,activity_id' }), 8000, 'reto del banco');
+                if (error) throw new Error(error.message);
+                await keepLocal(false);
+            } catch (e) { console.error('Reto del banco, queda pendiente de sincronizar:', e.message); }
+        }
+        res.json({ success: true, done: row.data.done });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
 });
 
 // ── Matrícula de Phidias en el panel ──
@@ -1321,7 +1448,10 @@ app.get('/', requireLogin, async (req, res) => {
         const available = subjects.filter(s => s.active !== false && enabledSubjects[s.id] !== false);
         const selected = available.find(s => s.id === req.query.subject) || null;
         if (selected) useSubjectLang(req, res, selected.id); // Alemán e Inglés en su idioma
+        let visualAssigned = [];
+        try { visualAssigned = await studentAssignments(res.locals.student); } catch (e) { console.error('Asignaciones del estudiante:', e.message); }
         return res.render('visual/home', {
+            assignedActivities: visualAssigned,
             student: res.locals.student,
             section: 'visual',
             subjects: available,
@@ -3120,7 +3250,7 @@ app.get('/api/admin/progress-by-klasse', allow('reports'), async (req, res) => {
     try {
         const year = yearStore.resolve(req.query.year); // sin año válido: el año en curso
         const { data: students } = await selectAll(() => supabase.from('students').select('id, class_name'));
-        const { data: responses } = await selectAll(() => supabase.from('activity_responses').select('*').eq('school_year', year));
+        const { data: responses } = await selectAll(() => supabase.from('activity_responses').select('*').eq('school_year', year).not('activity_id', 'like', 'banco-%'));
 
         const klasseStats = {};
         klassenConfig.klassen.forEach(k => {
@@ -3179,7 +3309,8 @@ app.get('/api/admin/students-without-progress', allow('reports'), async (req, re
     try {
         const year = yearStore.resolve(req.query.year); // sin año válido: el año en curso
         const { data: students } = await selectAll(() => supabase.from('students').select('id, class_name, student_code, full_name, username'));
-        const { data: responses } = await selectAll(() => supabase.from('activity_responses').select('student_id').eq('school_year', year));
+        // Los retos del banco («banco-…») no son retos 0 a 6
+        const { data: responses } = await selectAll(() => supabase.from('activity_responses').select('student_id').eq('school_year', year).not('activity_id', 'like', 'banco-%'));
         const startedIds = new Set((responses || []).map(r => r.student_id));
         const report = noProgress.buildNoProgressReport({ students: students || [], startedIds, sortKey: sortNameKey });
         return res.json({ success: true, year, yearLabel: yearStore.labelOf(year), ...report });

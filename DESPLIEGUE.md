@@ -38,7 +38,7 @@ Los valores están en el `.env` del equipo de desarrollo. El `.env` no entra en 
 ## Cada vez que se publica
 
 La app guarda estado en archivos dentro de la imagen: `data/*.json` (roles, segmentos, docentes
-pendientes, caché de respuestas), `subject_config.json`, `level_config.json`,
+pendientes, caché de respuestas, banco de retos `challenge_bank.json`), `subject_config.json`, `level_config.json`,
 `class_teacher_config.json` y `public/js/i18n*.js` (textos editados en «Textos e idiomas»).
 **Cada publicación los reemplaza**, así que antes hay que traer los de producción.
 

@@ -136,7 +136,7 @@ async function testPages(baseUrl) {
     for (const className of ['KIN3', 'PK3', 'K1A', 'K2B']) {
         const cookie = kid(`local_visual_${className}`, className);
         const home = await get('/', cookie);
-        assert.ok(home.includes('vis-subjects'), `${className}: the visual home page`);
+        assert.ok(home.includes('vis-subjects') && home.includes('<select id="visSubjectCombo"'), `${className}: the visual home page, with the subjects in a drop-down list`);
         assert.ok(!home.includes('id="subjectCombo"'), `${className}: not the text dashboard`);
         const path_ = await get('/?subject=musica', cookie);
         assert.strictEqual((path_.match(/class="vis-stop /g) || []).length, 7, `${className}: 7 stops (Challenge 0 to 6)`);
@@ -149,6 +149,11 @@ async function testPages(baseUrl) {
     const k3 = kid('local_k3', 'K3A');
     assert.ok((await get('/', k3)).includes('id="subjectCombo"'), 'K3 keeps the regular dashboard');
     const k3Reto = await get('/activity/2526/reto4_musica', k3);
+    for (const [page, reto] of [[k3Reto, 'est_idx_reto_4'], [await get('/profile?subject=musica', k3), 'est_idx_reto_0_este_soy_yo'], [await get('/activity/2526/reto4_musica', kid('local_bar_kin', 'KIN3')), 'est_idx_reto_4']]) {
+        const bar = page.slice(page.indexOf('id="currentReto"'), page.indexOf('class="dsb-student-facts"'));
+        assert.ok(bar.includes(`data-i18n="${reto}"`) && bar.includes('Música') && bar.includes('id="backToMainMenu"'), 'The black bar shows the current challenge and the way back to the main menu');
+        assert.ok(page.includes('class="area-band"') && page.includes('fa-guitar'), 'Each challenge carries the decorations of its subject');
+    }
     assert.ok(k3Reto.includes('_explain') && !k3Reto.includes('window.VISUAL_RETO'), 'K3 keeps written explanations');
 
     // Un niño de Kinder gana un reto sin escribir nada

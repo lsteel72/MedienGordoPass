@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { classInfo } = require('./class_levels');
+const { isBankId } = require('./challenge_bank');
 
 const TABLE = 'activity_assignments';
 const FILE = process.env.ASSIGNMENTS_FILE
@@ -64,14 +65,16 @@ function retoNumberOf(activityId) {
 const uniq = list => [...new Set(list)];
 
 // Valida y normaliza lo que llega del formulario o de la API
-function normalize(input, { subjectIds = [] } = {}) {
+// bankExists: comprueba que un reto del banco («banco-…») existe
+function normalize(input, { subjectIds = [], bankExists = () => false } = {}) {
     const errors = [];
     const subject = String(input.subject || '').trim();
     if (!subjectIds.includes(subject)) errors.push('subject');
     const retos = uniq((Array.isArray(input.retos) ? input.retos : Array.isArray(input.activity_ids) ? input.activity_ids : [])
         .map(r => (r === 'profile' ? 0 : typeof r === 'string' && r.startsWith('reto') ? retoNumberOf(r) : Number(r)))
         .filter(n => Number.isInteger(n) && n >= 0 && n <= 6)).sort();
-    if (!retos.length) errors.push('retos');
+    const bankIds = uniq(Array.isArray(input.bank_ids) ? input.bank_ids : []).filter(id => isBankId(id) && bankExists(id)).slice(0, 20);
+    if (!retos.length && !bankIds.length) errors.push('retos');
     const classNames = uniq((input.class_names || input.classes || []).map(c => {
         const info = classInfo(c);
         return info ? info.key : null;
@@ -89,7 +92,7 @@ function normalize(input, { subjectIds = [] } = {}) {
         value: {
             title,
             subject,
-            activity_ids: retos.map(n => activityIdFor(subject, n)),
+            activity_ids: [...retos.map(n => activityIdFor(subject, n)), ...bankIds],
             class_names: classNames,
             student_codes: studentCodes,
             due_date: dueDate,

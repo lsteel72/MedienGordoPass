@@ -45,7 +45,7 @@ const TABS = [
             { id: 'doc_test', icon: 'fa-clipboard-check', steps: 2, link: '/teacher/evaluation' },
             { id: 'doc_modo_estudiante', icon: 'fa-pen-to-square', steps: 7, link: '/teacher/student-preview' },
             { id: 'doc_seguimiento', icon: 'fa-chart-line', steps: 5, link: '/teacher/progress' },
-            { id: 'doc_asignaciones', icon: 'fa-list-check', steps: 3, link: '/teacher/assignments' },
+            { id: 'doc_asignaciones', icon: 'fa-list-check', steps: 4, link: '/teacher/assignments' },
             { id: 'doc_ayuda', icon: 'fa-circle-question', steps: 2, link: '/teacher/troubleshooting' }
         ]
     },

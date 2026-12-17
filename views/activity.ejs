@@ -9,6 +9,7 @@
         </button>
     </div>
 
+    <%- include('partials/area-decor', { decorSubject: activity.subject }) %>
     <div class="activity-header" style="border-left-color: <%= activity.color || '#ccc' %>;">
         <div class="icon" id="activityHeaderIcon" style="font-size: 4em; color: <%= activity.color || '#333' %>;">
             <%= activity.icon %>
@@ -845,7 +846,7 @@
                                         %>
                                             <div class="form-group<%= cardClass %>"<% if (quizN) { %> data-quiz-id="<%= item.id %>"<% } %>>
                                                 <% if (quizN) { %>
-                                                    <div class="quiz-deco" aria-hidden="true"><% (locals.quizDecor ? locals.quizDecor(activity.level, activity.subject, quizN) : []).forEach((e, di) => { %><span class="quiz-deco-<%= di %>"><%= e %></span><% }) %></div>
+                                                    <div class="quiz-deco" aria-hidden="true"><% (locals.quizDecor ? locals.quizDecor(activity.level, activity.subject, quizN) : []).forEach((e, di) => { %><span class="quiz-deco-<%= di %>"><% if (e.startsWith('fa-')) { %><i class="fas <%= e %>"></i><% } else { %><%= e %><% } %></span><% }) %></div>
                                                     <div class="quiz-num" aria-hidden="true"><%= quizN %></div>
                                                 <% } %>
                                                 <% if (explainN) { %>
@@ -1778,6 +1779,8 @@
         .quiz-num { position: absolute !important; left: 14px; top: 16px; width: 54px; height: 54px; border-radius: 16px; background: var(--quiz); color: #fff; font-size: 2em; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(0,0,0,.15); }
         .quiz-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
         .quiz-deco span { position: absolute; opacity: .12; font-size: 3.2em; transform: rotate(-12deg); }
+        .quiz-deco i { color: var(--quiz); }
+        .quiz-deco .quiz-deco-1, .quiz-deco .quiz-deco-3 { opacity: .22; }
         .quiz-deco .quiz-deco-0 { right: 14px; top: 8px; font-size: 4em; }
         .quiz-deco .quiz-deco-1 { right: 90px; bottom: 6px; }
         .quiz-deco .quiz-deco-2 { left: 18px; bottom: 10px; font-size: 2.6em; }

@@ -5,6 +5,7 @@ const safeJson = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const backUrl = preview ? '/teacher/student-preview' : '/?subject=' + encodeURIComponent(activity.subject);
 %>
 <div class="vis-page" style="--vis-color: <%= activity.color || '#4f46e5' %>;">
+    <%- include('../partials/area-decor', { decorSubject: activity.subject }) %>
     <div class="vis-title-row">
         <a class="vis-back" href="<%= backUrl %>" aria-label="<%= locals.t('est_vis_volver') %>" data-i18n-aria-label="est_vis_volver">⬅️</a>
         <span class="vis-title-picture" aria-hidden="true"><%= pictures.topic %></span>

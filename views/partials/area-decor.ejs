@@ -1,0 +1,3 @@
+<%# Franja de adornos de la materia (data_area_decor.js). decorSubject = id de la materia. Decorativa. %>
+<% const decorInfo = locals.subjectInfo(decorSubject); %>
+<div class="area-band" aria-hidden="true" style="--area: <%= (decorInfo && decorInfo.color) || '#21529b' %>;"><% const decorSet = locals.areaIcons(decorSubject); decorSet.concat(decorSet).forEach(icon => { %><i class="fas <%= icon %>"></i><% }) %></div>
